@@ -1,4 +1,3 @@
-import pygame
 BOARD_WIDTH = 800
 BOARD_HEIGHT = 800
 NUM_GRID = 4
@@ -18,15 +17,55 @@ tile_colors = {
     512: (237, 200, 80),
     1024: (237, 197, 63),
     2048: (237, 194, 46)
-    }
+}
 DEFAULT_COLOR = (205, 193, 180)
 
-# pygame setup
-pygame.init()
-screen = pygame.display.set_mode((BOARD_WIDTH, BOARD_HEIGHT))
-clock = pygame.time.Clock()
-running = True
-board_map = [[0 for _ in range(4)] for _ in range(4)]
+
+def rotate(is_cw, board_map):
+    new_map = None
+    if is_cw:
+        new_map = [list(i) for i in zip(*board_map[::-1])]
+    else:
+        new_map = [list(i) for i in zip(*board_map)][::-1]
+    return new_map
+
+
+def merge_row(row):
+    new_row = []
+    skip_merge = False
+    for i in range(NUM_GRID):
+        if skip_merge == True:
+            skip_merge == False
+            continue
+        if row[i] == 0:
+            continue
+        elif i+1 < len(row) and row[i] == row[i+1]:
+            new_row.append(row[i]*2)
+            skip_merge = True
+        elif i < len(row):
+            new_row.append(row[i])
+    while len(new_row) < NUM_GRID:
+        new_row.append(0)
+    return new_row
+
+
+def rotate_merge(rotate_times, board_map):
+    rotate_map = board_map
+
+    #Rotate CW90 * rotate_times
+    for _ in range(rotate_times):
+        rotate(True, rotate_map)
+
+    #Merge Row
+    new_board = []
+    for row in rotate_map :
+        new_row = merge_row(row)
+        new_board.append(new_row)
+
+    #Rotate CCW90 * rotate_times
+    for _ in range(rotate_times):
+        rotate(False, new_board)
+    return new_board
 
 
 def draw_cell(screen, row, column, value):
@@ -46,36 +85,48 @@ def render_board(screen, board_map):
             draw_cell(screen, row, column, board_map[row][column])
 
 
-while running:
-    # poll for events
-    # pygame.QUIT event means the user clicked X to close your window
-    for event in pygame.event.get():
-        if event.type == pygame.QUIT:
-            running = False
+if __name__ == "__main__":
+    import pygame
 
-        elif event.type == pygame.KEYDOWN :
-            match event.key :
-                case pygame.K_LEFT :
-                    board_map[1][0] = 2
-                case pygame.K_RIGHT :
-                    board_map[1][2] = 4
-                case pygame.K_UP :
-                    board_map[0][1] = 8
-                case pygame.K_DOWN :
-                    board_map[1][1] = 16
-                case _ :
-                    board_map[3][3] = 1024
-                
+    # pygame setup
+    pygame.init()
+    screen = pygame.display.set_mode((BOARD_WIDTH, BOARD_HEIGHT))
+    clock = pygame.time.Clock()
+    running = True
+    board_map = [[0 for _ in range(4)] for _ in range(4)]
 
-    # fill the screen with a color to wipe away anything from last frame
-    screen.fill(BG_COLOR)
+    while running:
+        # poll for events
+        # pygame.QUIT event means the user clicked X to close your window
+        for event in pygame.event.get():
+            if event.type == pygame.QUIT:
+                running = False
 
-    # RENDER YOUR GAME HERE
-    render_board(screen, board_map)
+            elif event.type == pygame.KEYDOWN:
+                rotate_times = -1
+                match event.key:
+                    case pygame.K_LEFT:
+                        rotate_times = 0
+                    case pygame.K_RIGHT:
+                        rotate_times = 2
+                    case pygame.K_UP:
+                        rotate_times = 3
+                    case pygame.K_DOWN:
+                        rotate_times = 1
+                    case _:
+                        pass
+                if rotate_times != -1 :
+                    rotate_merge(rotate_times, board_map)
 
-    # flip() the display to put your work on screen
-    pygame.display.flip()
+        # fill the screen with a color to wipe away anything from last frame
+        screen.fill(BG_COLOR)
 
-    clock.tick(60)  # limits FPS to 60
+        # RENDER YOUR GAME HERE
+        render_board(screen, board_map)
 
-pygame.quit()
+        # flip() the display to put your work on screen
+        pygame.display.flip()
+
+        clock.tick(60)  # limits FPS to 60
+
+    pygame.quit()
