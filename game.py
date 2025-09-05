@@ -1,3 +1,4 @@
+import random
 BOARD_WIDTH = 800
 BOARD_HEIGHT = 800
 NUM_GRID = 4
@@ -21,6 +22,16 @@ tile_colors = {
 DEFAULT_COLOR = (205, 193, 180)
 
 
+def spawn_tile(board_map):
+    empty_grid = [(r, c) for r in range(NUM_GRID) for c in range(NUM_GRID) if board_map[r][c] == 0]
+    if empty_grid:
+        new_value = random.choices([2, 4], weights=[0.9, 0.1])[0]
+        spawn_r, spawn_c = random.choice(empty_grid)
+        board_map[spawn_r][spawn_c] = new_value
+        return True
+    return False
+
+
 def rotate(is_cw, board_map):
     new_map = None
     if is_cw:
@@ -33,17 +44,20 @@ def rotate(is_cw, board_map):
 def merge_row(row):
     new_row = []
     skip_merge = False
+    striped_row = [i for i in row if i != 0]
+    while len(striped_row) < NUM_GRID:
+        striped_row.append(0)
     for i in range(NUM_GRID):
         if skip_merge == True:
-            skip_merge == False
+            skip_merge = False
             continue
-        if row[i] == 0:
+        if striped_row[i] == 0:
             continue
-        elif i+1 < len(row) and row[i] == row[i+1]:
-            new_row.append(row[i]*2)
+        elif i+1 < len(row) and striped_row[i] == striped_row[i+1]:
+            new_row.append(striped_row[i]*2)
             skip_merge = True
         elif i < len(row):
-            new_row.append(row[i])
+            new_row.append(striped_row[i])
     while len(new_row) < NUM_GRID:
         new_row.append(0)
     return new_row
@@ -52,19 +66,19 @@ def merge_row(row):
 def rotate_merge(rotate_times, board_map):
     rotate_map = board_map
 
-    #Rotate CW90 * rotate_times
+    # Rotate CW90 * rotate_times
     for _ in range(rotate_times):
-        rotate(True, rotate_map)
+        rotate_map = rotate(True, rotate_map)
 
-    #Merge Row
+    # Merge Row
     new_board = []
-    for row in rotate_map :
+    for row in rotate_map:
         new_row = merge_row(row)
         new_board.append(new_row)
 
-    #Rotate CCW90 * rotate_times
+    # Rotate CCW90 * rotate_times
     for _ in range(rotate_times):
-        rotate(False, new_board)
+        new_board = rotate(False, new_board)
     return new_board
 
 
@@ -75,6 +89,11 @@ def draw_cell(screen, row, column, value):
                        GRID_SIZE-TILE_MARGIN*2)
     color = tile_colors.get(value, DEFAULT_COLOR)
     pygame.draw.rect(screen, color, rect)
+    if value != 0 :
+        text_area = font.render(str(value), True, (0,0,0))
+        cell_x = rect.centerx - (text_area.get_width()//2)
+        cell_y = rect.centery - (text_area.get_height()//2)
+        screen.blit(text_area, (cell_x, cell_y))
 
 
 def render_board(screen, board_map):
@@ -91,12 +110,16 @@ if __name__ == "__main__":
     # pygame setup
     pygame.init()
     screen = pygame.display.set_mode((BOARD_WIDTH, BOARD_HEIGHT))
+    pygame.display.set_caption("2048 Game")
     clock = pygame.time.Clock()
     running = True
     board_map = [[0 for _ in range(4)] for _ in range(4)]
+    font = pygame.font.SysFont('Arial', 50)
 
+    spawn_tile(board_map)
     while running:
         # poll for events
+
         # pygame.QUIT event means the user clicked X to close your window
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
@@ -115,8 +138,9 @@ if __name__ == "__main__":
                         rotate_times = 1
                     case _:
                         pass
-                if rotate_times != -1 :
-                    rotate_merge(rotate_times, board_map)
+                if rotate_times != -1:
+                    board_map = rotate_merge(rotate_times, board_map)
+                    spawn_tile(board_map)
 
         # fill the screen with a color to wipe away anything from last frame
         screen.fill(BG_COLOR)

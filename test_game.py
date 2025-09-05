@@ -23,5 +23,5 @@ def test_merge() :
     assert merge_row(l) == [4, 0, 0, 0]
     l = [0, 2, 2, 0]
     assert merge_row(l) == [4, 0, 0, 0]
-    l = [4, 2, 2, 0]
-    assert merge_row(l) == [8, 0, 0, 0]
+    l = [2, 0, 0, 2]
+    assert merge_row(l) == [4, 0, 0, 0]
